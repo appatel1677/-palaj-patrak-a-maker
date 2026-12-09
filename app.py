@@ -167,18 +167,52 @@ if state_key not in st.session_state:
         df_init[c] = default_mark
     st.session_state[state_key] = df_init
 
-col_cfg = {
-    "વિદ્યાર્થીનું નામ": st.column_config.TextColumn("વિદ્યાર્થીનું નામ", width="medium")
-}
-for c in cols:
-    col_cfg[c] = st.column_config.SelectboxColumn(c, options=MARKS, width="small")
-
-edited = st.data_editor(
-    st.session_state[state_key],
-    column_config=col_cfg,
-    hide_index=True,
-    use_container_width=True,
+entry_mode = st.radio(
+    "ભરવાની રીત",
+    ["ટેબલ મોડ", "મોબાઇલ મોડ"],
+    horizontal=True,
 )
+
+if entry_mode == "ટેબલ મોડ":
+    col_cfg = {
+        "વિદ્યાર્થીનું નામ": st.column_config.TextColumn(
+            "વિદ્યાર્થીનું નામ", width="medium", pinned=True
+        )
+    }
+    for c in cols:
+        col_cfg[c] = st.column_config.SelectboxColumn(c, options=MARKS, width="small")
+
+    edited = st.data_editor(
+        st.session_state[state_key],
+        column_config=col_cfg,
+        hide_index=True,
+        use_container_width=True,
+    )
+    st.session_state[state_key] = edited
+else:
+    df_cur = st.session_state[state_key].copy()
+    pick_options = [
+        f"{i + 1}. {df_cur.at[i, 'વિદ્યાર્થીનું નામ']}" for i in range(len(df_cur))
+    ]
+    picked = st.selectbox("વિદ્યાર્થી પસંદ કરો", pick_options)
+    r_idx = pick_options.index(picked)
+
+    for i, item_txt in enumerate(items, start=1):
+        c = str(i)
+        cur_val = str(df_cur.at[r_idx, c] or "")
+        choice_idx = MARKS.index(cur_val) if cur_val in MARKS else 0
+        new_val = st.radio(
+            f"{i}. {item_txt}",
+            MARKS,
+            index=choice_idx,
+            horizontal=True,
+            format_func=lambda v: v if v else "ખાલી",
+            key=f"mob_{state_key}_{r_idx}_{c}",
+        )
+        df_cur.at[r_idx, c] = new_val
+
+    st.session_state[state_key] = df_cur
+    edited = df_cur
 
 rows = []
 preview_rows = []
